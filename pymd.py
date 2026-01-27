@@ -144,7 +144,7 @@ def draw_screen(stdscr):
                 prev_skips += 1
             current_line += 1
 
-        statusbarstr = f"[{file_name}] | Press 'q' to exit | Pos: {bottom_file_line-prev_skips}/{file_lines} | {int(round((bottom_file_line-prev_skips) / file_lines, 2)*100)}%"
+        statusbarstr = f'"{file_name}" | {bottom_file_line-prev_skips}/{file_lines} | {int(round((bottom_file_line-prev_skips) / file_lines, 2)*100)}%'
         stdscr.attron(curses.color_pair(10))
         stdscr.addstr(height-1, 0, statusbarstr)
         stdscr.addstr(height-1, len(statusbarstr), " " * (width - len(statusbarstr) - 1))
