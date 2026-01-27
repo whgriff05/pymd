@@ -1,5 +1,3 @@
-#!/Users/whgriff/Desktop/Code/pymd/venv/bin/python3
-
 import math
 import sys
 import curses
@@ -16,7 +14,7 @@ def draw_screen(stdscr):
 
     # Count lines in file
     with open(file_name, "r") as f:
-        file_lines = sum(1 for line in f)
+        file_lines = sum(1 for _ in f)
 
     # Initialize file read lines
     top_file_line = 0
@@ -57,7 +55,7 @@ def draw_screen(stdscr):
         curses_line_no = 0
         current_line = top_file_line
         prev_skips = 0
-        while curses_line_no < height-1:
+        while curses_line_no < height-1 and current_line <= file_lines - 1:
             line = file_contents[current_line]
             if line == "":
                 curses_line_no += 1
