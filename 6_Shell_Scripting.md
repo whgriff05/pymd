@@ -9,3 +9,5 @@ __Refer to `unit1/hello.sh`__
 - Shell commands can be run using `$(<cmd>)` or `` `<cmd>` ``
 - Test bullet point!
 - Second test!
+- *We can combine things!* like this! *test `code` test*
+- __Bold *italics*__ and __Bold `code`__ and __Bold *italic `code`*__

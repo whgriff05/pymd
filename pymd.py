@@ -2,6 +2,7 @@ import math
 import sys
 import curses
 
+
 # Parse formatting
 def parse_formatting(line):
     if len(line) < 3: 
@@ -16,12 +17,66 @@ def parse_formatting(line):
         return 4
     return 0
 
+def print_line(stdscr, line, curses_line_no):
+    _, width = stdscr.getmaxyx()
+    lenline = len(line)
+    if parse_formatting(line) in [1, 2, 3, 4]:
+        stdscr.attron(curses.color_pair(parse_formatting(line)))
+        stdscr.addstr(curses_line_no, 0, line)
+        stdscr.attroff(curses.color_pair(parse_formatting(line)))
+    else:
+        char_x = 0
+        char_y = curses_line_no
+        states = {"code": False, "italics": False, "bold": False}
+        for i in range(len(line)):
+            char = line[i]
+            if char == '`':
+                if states["code"]:
+                    states["code"] = False
+                else:
+                    states["code"] = True
+                lenline -= 1
+            elif char == "_" and i != 0 and line[i-1] == "_":
+                if states["bold"]:
+                    states["bold"] = False
+                else:
+                    states["bold"] = True
+                lenline -= 1
+            elif char == "_" and i+1 < len(line) and line[i+1] == "_":
+                lenline -= 1
+            elif char == "*":
+                if states["italics"]:
+                    states["italics"] = False
+                else:
+                    states["italics"] = True
+                lenline -= 1
+            else:
+                attribute = 0
+                if states["italics"] and not states["code"]:
+                    attribute |= curses.A_ITALIC
+                if states["bold"] and not states["code"]:
+                    attribute |= curses.A_BOLD
+                if states["code"]:
+                    attribute |= curses.color_pair(5)
+
+
+                stdscr.attron(attribute)
+                stdscr.addstr(char_y, char_x, char)
+                stdscr.attroff(attribute)
+
+                char_x += 1
+
+                if char_x >= width:
+                    char_x = 0
+                    char_y += 1
+                
+        #stdscr.addstr(curses_line_no, 0, line)
+    return lenline 
+
 # Curses screen
 def draw_screen(stdscr):
     # Function initialization
     key = 0
-    cursor_x = 0
-    cursor_y = 0
     file_name = sys.argv[1]
     file_lines = 0
     prev_skips = 0
@@ -43,7 +98,8 @@ def draw_screen(stdscr):
     curses.init_pair(1, curses.COLOR_BLACK, curses.COLOR_RED) # Heading 1
     curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_BLUE) # Heading 2
     curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_MAGENTA) # Heading 3
-    curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_YELLOW) # Picture
+    curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_WHITE) # Picture
+    curses.init_pair(5, curses.COLOR_BLACK, curses.COLOR_YELLOW) # Code
 
     # Clear and refresh screen for blank canvas
     stdscr.clear()
@@ -82,13 +138,9 @@ def draw_screen(stdscr):
                 curses_line_no += 1
                 current_line += 1
                 continue
-            if parse_formatting(line) in [1, 2, 3, 4]:
-                stdscr.attron(curses.color_pair(parse_formatting(line)))
-            stdscr.addstr(curses_line_no, 0, line)
-            if parse_formatting(line) in [1, 2, 3, 4]:
-                stdscr.attroff(curses.color_pair(parse_formatting(line)))
-            curses_line_no += math.ceil(len(line) / width)
-            if math.ceil(len(line) / width) > 1:
+            linelen = print_line(stdscr, line, curses_line_no)
+            curses_line_no += math.ceil(linelen / width)
+            if math.ceil(linelen / width) > 1:
                 prev_skips += 1
             current_line += 1
 
