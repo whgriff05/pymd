@@ -1,0 +1,38 @@
+Git
+
+Git is a distributed version control system
+   Git is a journal (a log)
+       records transactions
+   Git is a time machine
+       jump to a previous revision
+   Git is a shared space
+       it allows for easy collaboration with GitHub, GitLab, etc.
+
+Vocabulary with how the assginments repository works
+1.  Original upstream respository was created
+2.  Fork the upstream to create a personal version called the origin
+3.  Clone the repository to a local machine to create a local version of it using the command git clone
+4.  The cloned repository checks out a working directory
+5.  After making modifications, modified files enter a staging area using the command git add
+6.  To permanently track these modifications and commit them to the local repository, use the command git commit
+7.  To see all commits, use the git log command
+8.  To push the local changes to the origin, use the git push command
+9.  To get changes from the origin to the local repository, pull the changes using the git pull command
+
+![Diagram of git](images/2gitmap.png)
+
+Git Branches
+The idea of having a repository with multiple different features
+
+The default branch is either called master or main
+
+![Diagram of git branches](images/2gitbranches.png)
+
+Commands for branching
+   git switch master to go to the master branch
+   git pull --rebase to pull changes from origin to the local repo
+       --rebase creates a commit that, instead of combining another branch's commit's into one, adds all commits to the end of that branch
+   git switch -c <branch name> to create and switch to the new branch
+   git restore to remove all unstaged changes and revert to the current last commit
+
+Warning! If you switch branches, certain files may appear/disappear depending on which branches they are stored in
