@@ -2,6 +2,20 @@ import math
 import sys
 import curses
 
+# Parse formatting
+def parse_formatting(line):
+    if len(line) < 3: 
+        return -1
+    if line[0] == "#":
+        if line[1] == "#":
+            if line[2] == "#":
+                return 3
+            return 2
+        return 1
+    elif line[0] == "!":
+        return 4
+    return 0
+
 # Curses screen
 def draw_screen(stdscr):
     # Function initialization
@@ -26,6 +40,10 @@ def draw_screen(stdscr):
     # Custom color schemes
     curses.start_color()
     curses.init_pair(10, curses.COLOR_BLACK, curses.COLOR_GREEN) # Modeline
+    curses.init_pair(1, curses.COLOR_BLACK, curses.COLOR_RED) # Heading 1
+    curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_BLUE) # Heading 2
+    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_MAGENTA) # Heading 3
+    curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_YELLOW) # Picture
 
     # Clear and refresh screen for blank canvas
     stdscr.clear()
@@ -50,7 +68,10 @@ def draw_screen(stdscr):
 
         file_contents = []
         with open(file_name, "r") as f:
-            file_contents = [line.strip() for line in f]
+            for line in f:
+                if line[-1] == "\n":
+                    line = line[:-1]
+                file_contents.append(line)
 
         curses_line_no = 0
         current_line = top_file_line
@@ -61,7 +82,11 @@ def draw_screen(stdscr):
                 curses_line_no += 1
                 current_line += 1
                 continue
+            if parse_formatting(line) in [1, 2, 3, 4]:
+                stdscr.attron(curses.color_pair(parse_formatting(line)))
             stdscr.addstr(curses_line_no, 0, line)
+            if parse_formatting(line) in [1, 2, 3, 4]:
+                stdscr.attroff(curses.color_pair(parse_formatting(line)))
             curses_line_no += math.ceil(len(line) / width)
             if math.ceil(len(line) / width) > 1:
                 prev_skips += 1
@@ -71,7 +96,7 @@ def draw_screen(stdscr):
         stdscr.attron(curses.color_pair(10))
         stdscr.addstr(height-1, 0, statusbarstr)
         stdscr.addstr(height-1, len(statusbarstr), " " * (width - len(statusbarstr) - 1))
-        stdscr.attroff(curses.color_pair(1))
+        stdscr.attroff(curses.color_pair(10))
 
         stdscr.refresh()
 
