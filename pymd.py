@@ -1,11 +1,10 @@
-import math
 import sys
 import curses
 
+VERSION = '1.0.2'
 
-# Parse formatting
 def parse_formatting(line):
-    if len(line) < 3: 
+    if len(line) < 3:
         return -1
     if line[0] == "#":
         if line[1] == "#":
@@ -17,39 +16,52 @@ def parse_formatting(line):
         return 4
     return 0
 
-def print_line(stdscr, line, curses_line_no):
-    _, width = stdscr.getmaxyx()
-    lenline = len(line)
+def print_line(stdscr, line, line_number, height, width):
+    lines_used = 1
+    char_count = 0
+
+    # Headings/Image 
     if parse_formatting(line) in [1, 2, 3, 4]:
         stdscr.attron(curses.color_pair(parse_formatting(line)))
-        stdscr.addstr(curses_line_no, 0, line)
+        char_x = 0
+        for char in line:
+            stdscr.addstr(line_number, char_x, char)
+            char_x += 1
+            char_count += 1
+
+            if char_x >= width:
+                char_x = 0
+                line_number += 1
+                lines_used += 1
+
+            if line_number >= height - 1:
+                break
+
         stdscr.attroff(curses.color_pair(parse_formatting(line)))
+
+    # Regular Inline Text
     else:
         char_x = 0
-        char_y = curses_line_no
         states = {"code": False, "italics": False, "bold": False}
-        for i in range(len(line)):
-            char = line[i]
+        for j in range(len(line)):
+            char = line[j]
             if char == '`':
                 if states["code"]:
                     states["code"] = False
                 else:
                     states["code"] = True
-                lenline -= 1
-            elif char == "_" and i != 0 and line[i-1] == "_":
+            elif char == "_" and j != 0 and line[j-1] == "_":
                 if states["bold"]:
                     states["bold"] = False
                 else:
                     states["bold"] = True
-                lenline -= 1
-            elif char == "_" and i+1 < len(line) and line[i+1] == "_":
-                lenline -= 1
+            elif char == "_" and j+1 < len(line) and line[j+1] == "_":
+                pass
             elif char == "*":
                 if states["italics"]:
                     states["italics"] = False
                 else:
                     states["italics"] = True
-                lenline -= 1
             else:
                 attribute = 0
                 if states["italics"] and not states["code"]:
@@ -59,68 +71,80 @@ def print_line(stdscr, line, curses_line_no):
                 if states["code"]:
                     attribute |= curses.color_pair(5)
 
-
                 stdscr.attron(attribute)
-                stdscr.addstr(char_y, char_x, char)
+                stdscr.addstr(line_number, char_x, char)
+                char_count += 1
                 stdscr.attroff(attribute)
 
-                char_x += 1
+                char_x += 1 
 
                 if char_x >= width:
                     char_x = 0
-                    char_y += 1
-                
-        #stdscr.addstr(curses_line_no, 0, line)
-    return lenline 
+                    line_number += 1
+                    lines_used += 1
 
-# Curses screen
+                if line_number >= height - 1:
+                    break
+    
+    return (lines_used, char_count)
+
+
+                
+
+def print_lines(stdscr, height, width, file_contents, start_line):
+    char_count = 0
+    line_number = 0
+    for i in range(start_line, len(file_contents)):
+        line = file_contents[i]
+
+        if line_number >= height - 1:
+            break
+
+        if len(line) == 0:
+            line_number += 1
+            continue
+
+        lu, cc = print_line(stdscr, line, line_number, height, width)
+        line_number += lu
+        char_count += cc
+
+    return char_count
+
+
+
 def draw_screen(stdscr):
-    # Function initialization
     key = 0
     file_name = sys.argv[1]
     file_lines = 0
-    prev_skips = 0
+    current_top = 0
 
-    # Count lines in file
     with open(file_name, "r") as f:
         file_lines = sum(1 for _ in f)
 
-    # Initialize file read lines
-    top_file_line = 0
-    bottom_file_line = min(stdscr.getmaxyx()[0] - 1, file_lines) 
-
-    # Use terminal color scheme
     curses.use_default_colors()
 
-    # Custom color schemes
     curses.start_color()
-    curses.init_pair(10, curses.COLOR_BLACK, curses.COLOR_GREEN) # Modeline
-    curses.init_pair(1, curses.COLOR_BLACK, curses.COLOR_RED) # Heading 1
-    curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_BLUE) # Heading 2
-    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_MAGENTA) # Heading 3
-    curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_WHITE) # Picture
-    curses.init_pair(5, curses.COLOR_BLACK, curses.COLOR_YELLOW) # Code
+    curses.init_pair(10, curses.COLOR_BLACK, curses.COLOR_GREEN) #ml
+    curses.init_pair(1, curses.COLOR_BLACK, curses.COLOR_RED) #h1
+    curses.init_pair(2, curses.COLOR_BLACK, curses.COLOR_BLUE) #h2
+    curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_MAGENTA) #h3
+    curses.init_pair(4, curses.COLOR_BLACK, curses.COLOR_WHITE) #pic
+    curses.init_pair(5, curses.COLOR_BLACK, curses.COLOR_YELLOW) #code
 
-    # Clear and refresh screen for blank canvas
     stdscr.clear()
     stdscr.refresh()
 
-
     while (key != ord('q')):
-
+        
         # Initialization
         stdscr.clear()
         height, width = stdscr.getmaxyx()
 
-        # Key handling
         if key == ord("j"):
-            if bottom_file_line + 1 <= file_lines + prev_skips:
-                top_file_line += 1
-                bottom_file_line += 1
+            current_top += 1
         elif key == ord("k"):
-            if top_file_line - 1 >= 0:
-                top_file_line -= 1
-                bottom_file_line -= 1
+            if current_top > 0:
+                current_top -= 1
 
         file_contents = []
         with open(file_name, "r") as f:
@@ -129,25 +153,17 @@ def draw_screen(stdscr):
                     line = line[:-1]
                 file_contents.append(line)
 
-        curses_line_no = 0
-        current_line = top_file_line
-        prev_skips = 0
-        while curses_line_no < height-1 and current_line <= file_lines - 1:
-            line = file_contents[current_line]
-            if line == "":
-                curses_line_no += 1
-                current_line += 1
-                continue
-            linelen = print_line(stdscr, line, curses_line_no)
-            curses_line_no += math.ceil(linelen / width)
-            if math.ceil(linelen / width) > 1:
-                prev_skips += 1
-            current_line += 1
+        total_char_count = 0
+        for line in file_contents:
+            for _ in line:
+                total_char_count += 1
 
-        statusbarstr = f'"{file_name}" | {bottom_file_line-prev_skips}/{file_lines} | {int(round((bottom_file_line-prev_skips) / file_lines, 2)*100)}%'
+        char_count = print_lines(stdscr, height, width, file_contents, current_top)
+
+        status_bar_string = f"\"{file_name}\" | {char_count}/{total_char_count} | {int(round(char_count / total_char_count, 2)*100)}"
         stdscr.attron(curses.color_pair(10))
-        stdscr.addstr(height-1, 0, statusbarstr)
-        stdscr.addstr(height-1, len(statusbarstr), " " * (width - len(statusbarstr) - 1))
+        stdscr.addstr(height-1, 0, status_bar_string)
+        stdscr.addstr(height-1, len(status_bar_string), " " * (width - len(status_bar_string) - 1))
         stdscr.attroff(curses.color_pair(10))
 
         stdscr.refresh()
@@ -155,13 +171,19 @@ def draw_screen(stdscr):
         key = stdscr.getch()
 
 
-# Number of arguments
 if len(sys.argv) != 2:
     print("Error: incorrect usage")
     print("\tpymd <file>")
     sys.exit(1)
 
-# Does file exist
+if sys.argv[1] == "-v" or sys.argv[1] == "--version":
+    print(f"pymd version {VERSION}")
+    sys.exit(0)
+elif sys.argv[1] == "-h" or sys.argv[1] == "--help":
+    print("Usage:")
+    print("\tpymd <file>")
+    sys.exit(0)
+
 try:
     file_name = sys.argv[1]
     with open(file_name) as f:
@@ -170,13 +192,13 @@ except Exception as e:
     print(e)
     sys.exit(1)
 
+file_name = sys.argv[1]
+file_contents = []
+with open(file_name, "r") as f:
+    for line in f:
+        if line[-1] == "\n":
+            line = line[:-1]
+        file_contents.append(line)
+
 curses.wrapper(draw_screen)
-
-'''
-# Starter code from AI
-console = Console()
-with open(sys.argv[1]) as f:
-    renderable_markup = Markdown(f.read())
-console.print(renderable_markup)
-'''
-
+    
