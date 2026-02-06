@@ -1,6 +1,8 @@
 import sys
 import curses
 
+VERSION = '1.0.2'
+
 def parse_formatting(line):
     if len(line) < 3:
         return -1
@@ -173,6 +175,14 @@ if len(sys.argv) != 2:
     print("Error: incorrect usage")
     print("\tpymd <file>")
     sys.exit(1)
+
+if sys.argv[1] == "-v" or sys.argv[1] == "--version":
+    print(f"pymd version {VERSION}")
+    sys.exit(0)
+elif sys.argv[1] == "-h" or sys.argv[1] == "--help":
+    print("Usage:")
+    print("\tpymd <file>")
+    sys.exit(0)
 
 try:
     file_name = sys.argv[1]
